@@ -6,8 +6,8 @@
 #define LOG_FILE     "omi_log.txt"
 
 typedef struct {
-    int suit;  
-    int rank;   
+    int suit;   
+    int rank;  
 } Card;
 
 char *suit_name[4] = {"Clubs", "Diamonds", "Hearts", "Spades"};
@@ -17,10 +17,19 @@ Card deck[32];
 Card hands[4][8];
 int  count[4];
 int  trump;
-Card trick[4];       
+Card trick[4];         
 int  trick_player[4]; 
-int  trick_n;       
+int  trick_n;        
 int  led;             
+
+void log_msg(char *text)
+{
+    FILE *fp = fopen(LOG_FILE, "a");
+    if (fp != NULL) {
+        fprintf(fp, "%s\n", text);
+        fclose(fp);
+    }
+}
 
 void create_deck(void)
 {
@@ -101,7 +110,8 @@ int choose_trump_human(void)
     return choice - 1;
 }
 
-int choose_trump_computer(int p)   
+int choose_trump_computer(int p)  
+{
     int suits[4] = {0, 0, 0, 0};
     int best = 0;
     for (int i = 0; i < count[p]; i++) {
@@ -129,13 +139,13 @@ int is_valid(Card h[], int n, int i)
     }
     for (int k = 0; k < n; k++) {
         if (h[k].suit == led) {
-            return 0;  
+            return 0;
         }
     }
     return 1;
 }
 
-int trick_winner(void) 
+int trick_winner(void)  
 {
     int best = 0;
     for (int i = 1; i < trick_n; i++) {
@@ -186,7 +196,7 @@ int partner_strategy(Card h[], int n)
     if (trick_n == 0) {
         return highest_non_trump(h, n);
     }
-    if (trick_player[trick_winner()] % 2 == 0) { 
+    if (trick_player[trick_winner()] % 2 == 0) {  
         return lowest_valid(h, n);
     }
     int win = cheapest_winner(h, n);
@@ -198,11 +208,50 @@ int opponent_strategy(Card h[], int n, int player)
     if (trick_n == 0) {
         return highest_non_trump(h, n);
     }
-    if (trick_player[trick_winner()] % 2 == player % 2) {  
+    if (trick_player[trick_winner()] % 2 == player % 2) { 
         return lowest_valid(h, n);
     }
     int win = cheapest_winner(h, n);
     return (win != -1) ? win : lowest_valid(h, n);
+}
+
+void save_partner(Card h[], int n)
+{
+    FILE *fp = fopen(PARTNER_FILE, "w");
+    if (fp == NULL) {
+        printf("Cannot open %s\n", PARTNER_FILE);
+        exit(1);
+    }
+    for (int i = 0; i < n; i++) {
+        fprintf(fp, "%d %d\n", h[i].suit, h[i].rank);
+    }
+    fclose(fp);
+}
+
+int load_partner(Card h[])
+{
+    FILE *fp = fopen(PARTNER_FILE, "r");
+    int n = 0;
+    if (fp == NULL) {
+        printf("Cannot open %s\n", PARTNER_FILE);
+        exit(1);
+    }
+    while (n < 8 && fscanf(fp, "%d %d", &h[n].suit, &h[n].rank) == 2) {
+        n++;
+    }
+    fclose(fp);
+    return n;
+}
+
+Card partner_move(void)
+{
+    Card h[8];
+    int n = load_partner(h);         
+    int i = partner_strategy(h, n);
+    Card chosen = h[i];
+    remove_card(h, &n, i);         
+    save_partner(h, n);            
+    return chosen;
 }
 
 void setup_deal(void)
@@ -225,8 +274,12 @@ int main(void)
     setup_deal();
     trump = choose_trump_computer(0);
     trick_n = 0;
-    int idx = opponent_strategy(hands[1], count[1], 1);
-    printf("Opponent 1 leads %s of %s\n", rank_name[hands[1][idx].rank],
-           suit_name[hands[1][idx].suit]);
+    save_partner(hands[2], count[2]);
+    Card c = partner_move();
+    char msg[100];
+    sprintf(msg, "Partner leads %s of %s", rank_name[c.rank], suit_name[c.suit]);
+    printf("%s\n", msg);
+    log_msg(msg);
+    printf("Cards left in %s: %d\n", PARTNER_FILE, load_partner(hands[2]));
     return 0;
 }
