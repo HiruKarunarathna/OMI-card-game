@@ -17,11 +17,10 @@ Card deck[32];
 Card hands[4][8];
 int  count[4];
 int  trump;
-Card trick[4];         
+Card trick[4];          
 int  trick_player[4];   
 int  trick_n;           
-int  led;               
-
+int  led;             
 
 void create_deck(void)
 {
@@ -102,7 +101,7 @@ int choose_trump_human(void)
     return choice - 1;
 }
 
-int choose_trump_computer(int p)   
+int choose_trump_computer(int p)  
 {
     int suits[4] = {0, 0, 0, 0};
     int best = 0;
@@ -117,21 +116,83 @@ int choose_trump_computer(int p)
     return best;
 }
 
-int main(void)
+int power(Card c)
 {
-    srand(time(NULL));
+    if (c.suit == trump) return 100 + c.rank;
+    if (c.suit == led)   return 50 + c.rank;
+    return c.rank;
+}
+
+int is_valid(Card h[], int n, int i)
+{
+    if (trick_n == 0 || h[i].suit == led) {
+        return 1;
+    }
+    for (int k = 0; k < n; k++) {
+        if (h[k].suit == led) {
+            return 0;   
+        }
+    }
+    return 1;
+}
+
+int trick_winner(void)  
+{
+    int best = 0;
+    for (int i = 1; i < trick_n; i++) {
+        if (power(trick[i]) > power(trick[best])) {
+            best = i;
+        }
+    }
+    return best;
+}
+
+int human_move(void)
+{
+    int choice;
+    printf("\nTrump: %s", suit_name[trump]);
+    if (trick_n > 0) {
+        printf("   Suit led: %s", suit_name[led]);
+    }
+    printf("\n");
+    show_hand();
+    while (1) {
+        printf("Pick a card number: ");
+        if (scanf("%d", &choice) != 1) {
+            exit(0);
+        }
+        if (choice < 1 || choice > count[0]) {
+            printf("Invalid number.\n");
+        } else if (!is_valid(hands[0], count[0], choice - 1)) {
+            printf("You must follow suit (%s).\n", suit_name[led]);
+        } else {
+            return choice - 1;
+        }
+    }
+}
+
+void setup_deal(void)
+{
     create_deck();
     shuffle_deck();
     for (int p = 0; p < 4; p++) {
         count[p] = 0;
     }
     deal_cards(0);
-    sort_hand(hands[0], count[0]);
-    trump = choose_trump_human();
-    printf("Trump is %s\n", suit_name[trump]);
-    printf("Player 2 would choose: %s\n", suit_name[choose_trump_computer(1)]);
     deal_cards(16);
-    sort_hand(hands[0], count[0]);
-    show_hand();
+    for (int p = 0; p < 4; p++) {
+        sort_hand(hands[p], count[p]);
+    }
+}
+
+int main(void)
+{
+    srand(time(NULL));
+    setup_deal();
+    trump = choose_trump_computer(0);
+    trick_n = 0;
+    int idx = human_move();
+    printf("You played %s of %s\n", rank_name[hands[0][idx].rank],
+           suit_name[hands[0][idx].suit]);
     return 0;
 }
