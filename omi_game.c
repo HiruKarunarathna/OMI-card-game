@@ -6,7 +6,7 @@
 #define LOG_FILE     "omi_log.txt"
 
 typedef struct {
-    int suit;   
+    int suit;  
     int rank;   
 } Card;
 
@@ -17,9 +17,9 @@ Card deck[32];
 Card hands[4][8];
 int  count[4];
 int  trump;
-Card trick[4];          
-int  trick_player[4];   
-int  trick_n;           
+Card trick[4];       
+int  trick_player[4]; 
+int  trick_n;       
 int  led;             
 
 void create_deck(void)
@@ -56,7 +56,7 @@ void deal_cards(int start)
     }
 }
 
-void sort_hand(Card h[], int n)   
+void sort_hand(Card h[], int n)  
 {
     for (int i = 0; i < n - 1; i++) {
         for (int j = 0; j < n - 1 - i; j++) {
@@ -101,8 +101,7 @@ int choose_trump_human(void)
     return choice - 1;
 }
 
-int choose_trump_computer(int p)  
-{
+int choose_trump_computer(int p)   
     int suits[4] = {0, 0, 0, 0};
     int best = 0;
     for (int i = 0; i < count[p]; i++) {
@@ -130,13 +129,13 @@ int is_valid(Card h[], int n, int i)
     }
     for (int k = 0; k < n; k++) {
         if (h[k].suit == led) {
-            return 0;   
+            return 0;  
         }
     }
     return 1;
 }
 
-int trick_winner(void)  
+int trick_winner(void) 
 {
     int best = 0;
     for (int i = 1; i < trick_n; i++) {
@@ -147,28 +146,63 @@ int trick_winner(void)
     return best;
 }
 
-int human_move(void)
+int lowest_valid(Card h[], int n)
 {
-    int choice;
-    printf("\nTrump: %s", suit_name[trump]);
-    if (trick_n > 0) {
-        printf("   Suit led: %s", suit_name[led]);
-    }
-    printf("\n");
-    show_hand();
-    while (1) {
-        printf("Pick a card number: ");
-        if (scanf("%d", &choice) != 1) {
-            exit(0);
-        }
-        if (choice < 1 || choice > count[0]) {
-            printf("Invalid number.\n");
-        } else if (!is_valid(hands[0], count[0], choice - 1)) {
-            printf("You must follow suit (%s).\n", suit_name[led]);
-        } else {
-            return choice - 1;
+    int best = -1;
+    for (int i = 0; i < n; i++) {
+        if (is_valid(h, n, i) && (best == -1 || power(h[i]) < power(h[best]))) {
+            best = i;
         }
     }
+    return best;
+}
+
+int cheapest_winner(Card h[], int n)
+{
+    int w = trick_winner();
+    int best = -1;
+    for (int i = 0; i < n; i++) {
+        if (is_valid(h, n, i) && power(h[i]) > power(trick[w]) &&
+            (best == -1 || power(h[i]) < power(h[best]))) {
+            best = i;
+        }
+    }
+    return best;
+}
+
+int highest_non_trump(Card h[], int n) 
+{
+    int best = -1;
+    for (int i = 0; i < n; i++) {
+        if (h[i].suit != trump && (best == -1 || h[i].rank > h[best].rank)) {
+            best = i;
+        }
+    }
+    return (best == -1) ? 0 : best;
+}
+
+int partner_strategy(Card h[], int n)
+{
+    if (trick_n == 0) {
+        return highest_non_trump(h, n);
+    }
+    if (trick_player[trick_winner()] % 2 == 0) { 
+        return lowest_valid(h, n);
+    }
+    int win = cheapest_winner(h, n);
+    return (win != -1) ? win : lowest_valid(h, n);
+}
+
+int opponent_strategy(Card h[], int n, int player)
+{
+    if (trick_n == 0) {
+        return highest_non_trump(h, n);
+    }
+    if (trick_player[trick_winner()] % 2 == player % 2) {  
+        return lowest_valid(h, n);
+    }
+    int win = cheapest_winner(h, n);
+    return (win != -1) ? win : lowest_valid(h, n);
 }
 
 void setup_deal(void)
@@ -191,8 +225,8 @@ int main(void)
     setup_deal();
     trump = choose_trump_computer(0);
     trick_n = 0;
-    int idx = human_move();
-    printf("You played %s of %s\n", rank_name[hands[0][idx].rank],
-           suit_name[hands[0][idx].suit]);
+    int idx = opponent_strategy(hands[1], count[1], 1);
+    printf("Opponent 1 leads %s of %s\n", rank_name[hands[1][idx].rank],
+           suit_name[hands[1][idx].suit]);
     return 0;
 }
