@@ -1,13 +1,13 @@
 # Omi game reference implementation
-4-Player Partnership Gameplay:
-Team 1: Player 1 (Human) & Player 3 (Computer partner)
-Team 2: Player 2 & Player 4 (Computer opponents)
-32-Card Deck: Suits Clubs, Diamonds, Hearts, Spades with ranks 7, 8, 9, 10, J, Q, K, A.
-Two-Stage Dealing: 4 cards dealt per player before trump selection, followed by the remaining 4 cards after trump is chosen (8 tricks per deal).
-Computer AI: Selects trump by longest suit in the initial 4-card hand; plays the lowest winning card when opponents are ahead, or the lowest valid card when the partner is winning or no winning card is available.
-File Persistence & Logging:
-partner.txt — Saves and reloads Player 3's hand state during each deal.
-game_log.txt — Appends a full record of deals, trump suits, played cards, trick winners, and match scores.
+- **4-Player Partnership Gameplay**:
+  - **Team 1**: Player 1 (Human) & Player 3 (Computer partner)
+  - **Team 2**: Player 2 & Player 4 (Computer opponents)
+- **32-Card Deck**: Suits `Clubs`, `Diamonds`, `Hearts`, `Spades` with ranks `7`, `8`, `9`, `10`, `J`, `Q`, `K`, `A`.
+- **Two-Stage Dealing**: 4 cards dealt per player before trump selection, followed by the remaining 4 cards after trump is chosen (8 tricks per deal).
+- **Computer AI**: Selects trump by longest suit in the initial 4-card hand; plays the lowest winning card when opponents are ahead, or the lowest valid card when the partner is winning or no winning card is available.
+- **File Persistence & Logging**:
+  - `partner.txt` — Saves and reloads Player 3's hand state during each deal.
+  - `game_log.txt` — Appends a full record of deals, trump suits, played cards, trick winners, and match scores.
 
 ## Rules Implemented
 
